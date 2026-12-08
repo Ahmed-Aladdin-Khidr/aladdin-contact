@@ -1,0 +1,14 @@
+name = "aladdin-contact"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+routes = [ { pattern = "contact.aladdinpop.com", custom_domain = true } ]
+
+[vars]
+TO_EMAIL = "ahmed3laa3132@gmail.com"
+FROM_EMAIL = "hello@aladdinpop.com"
+FROM_NAME = "Ahmed Aladdin"
+
+[[kv_namespaces]]
+binding = "LEADS"
+id = "1f46055480a04439b568f9e29aece0b9"
+# secret (Ahmed sets it): npx wrangler secret put BREVO_API_KEY
