@@ -1,6 +1,6 @@
 // One contact endpoint for every aladdinpop.com site: CORS (our hosts), honeypot, per-IP rate limit,
 // Brevo transactional mail to Ahmed (reply-to = sender) + auto-reply, lead stored in KV with site + UTM.
-const ALLOWED = /^https:\/\/((www|secure|bloom|booking|test)\.)?aladdinpop\.com$|^https:\/\/[a-z0-9-]+\.(aladdinpop-portfolio|bookwell)\.pages\.dev$|^http:\/\/localhost(:\d+)?$/;
+const ALLOWED = /^https:\/\/((www|secure|bloom|booking|test)\.)?aladdinpop\.com$|^https:\/\/[a-z0-9-]+\.(aladdinpop-portfolio|bookwell)\.pages\.dev$|^https:\/\/wp-secure\.freedev\.app$|^http:\/\/localhost(:\d+)?$/;
 const LIMIT = 5, WINDOW = 3600; // 5 messages per IP per hour
 const clip = (s, n) => String(s ?? '').trim().slice(0, n);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
