@@ -12,7 +12,7 @@ function cors(origin) {
 }
 
 async function brevo(env, body) {
-  const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(4500) });
   return r.ok;
 }
 
@@ -42,17 +42,21 @@ export async function handle(req, env) {
   await env.LEADS.put(rk, String(n + 1), { expirationTtl: WINDOW });
 
   const ts = new Date().toISOString(), id = ts + '-' + ipHash.slice(0, 6);
-  const lead = { id, ts, site, name, email, message, utm, page: clip(f.page, 300), mailed: false };
+  const lead = { id, ts, site, name, email, message, utm, page: clip(f.page, 300), mailed: false, auto_replied: false };
+  // Persist first: notification failure must never lose a genuine enquiry. No lead TTL.
+  await env.LEADS.put('lead:' + id, JSON.stringify(lead));
+  try {
 
   if (env.BREVO_API_KEY) {
     const sender = { email: env.FROM_EMAIL, name: env.FROM_NAME };
     lead.mailed = await brevo(env, { sender, to: [{ email: env.TO_EMAIL }], replyTo: { email, name }, subject: `New lead from ${site}: ${name}`,
       textContent: `${name} <${email}>\nSite: ${site}\nPage: ${lead.page}\nUTM: ${JSON.stringify(utm)}\n\n${message}` });
-    if (lead.mailed) await brevo(env, { sender, to: [{ email, name }], replyTo: { email: env.TO_EMAIL }, subject: 'Thanks, I got your message',
+    if (lead.mailed) lead.auto_replied = await brevo(env, { sender, to: [{ email, name }], replyTo: { email: env.TO_EMAIL }, subject: 'Thanks, I got your message',
       htmlContent: `<p>Hi ${esc(name)},</p><p>Thanks for reaching out via ${esc(site)}. I read every message myself and will reply within one working day.</p><p>Ahmed Aladdin<br>WordPress &amp; full-stack developer<br><a href="https://aladdinpop.com/?utm_source=email&utm_medium=autoreply&utm_campaign=portfolio">aladdinpop.com</a></p>` });
   }
+  } catch { lead.delivery_error = 'notification_unconfirmed'; }
   await env.LEADS.put('lead:' + id, JSON.stringify(lead));
-  return json({ ok: true, queued: !lead.mailed });
+  return json({ ok: true, queued: !lead.mailed, id });
 }
 
 export default { fetch: handle };

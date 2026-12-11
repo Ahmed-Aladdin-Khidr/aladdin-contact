@@ -11,3 +11,5 @@ Fields: `name`, `email`, `message`, `site`, `page`, `utm_*`; honeypot field `web
 
 Setup: `npx wrangler secret put BREVO_API_KEY` (key never in the repo), verify the sender domain in Brevo, `npx wrangler deploy`.
 Turnstile is not used yet (needs dashboard terms); honeypot + rate limit instead.
+
+Reliability: a real enquiry is persisted before Brevo is called. Mail failure leaves the saved enquiry intact and returns queued=true; no lead expiry is set. Owner notification and auto-reply use the existing secret. The response includes the saved lead id for authorized verification. Provider requests are bounded so forms do not wait indefinitely. Run npm test before deployment; tests never send real mail.
